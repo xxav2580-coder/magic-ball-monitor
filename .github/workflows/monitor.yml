@@ -2,8 +2,8 @@ name: Magic Ball monitor
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
-  workflow_dispatch:
+    - cron: "*/5 * * * *"   # toutes les 5 minutes (GitHub peut décaler de quelques minutes)
+  workflow_dispatch:         # bouton "Run workflow" = récap de test immédiat
 
 concurrency:
   group: magic-ball-monitor
@@ -15,15 +15,35 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - run: pip install -r requirements.txt
-      - name: Vérifier les stocks et envoyer le mail
+
+      # Mémoire entre deux passages (récap quotidien déjà envoyé ?, alertes déjà envoyées ?)
+      - name: Restaurer la mémoire
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: magicball-state-${{ github.run_id }}
+          restore-keys: magicball-state-
+
+      - name: Vérifier les stocks et envoyer les mails
         env:
-          SMTP_USER: xavier.sourdois@gmail.com
-          MAIL_TO: xavier.sourdois@gmail.com
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          RECAP_RUNS: "5"
-          MAX_PRICE: "235"
-        run: python monitor.py
+          SMTP_USER: xavier.sourdois@gmail.com        # Gmail qui envoie
+          MAIL_TO: xavier.sourdois@gmail.com          # adresse qui reçoit
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }} # mot de passe d'application Gmail (secret)
+          DAILY_HOUR: "15"                            # récap quotidien à partir de 15h (Paris)
+          REMIND_MINUTES: "30"                        # rappel tant qu'une paire reste dispo
+        run: |
+          mkdir -p state
+          python monitor.py
+
+      - name: Sauvegarder la mémoire
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: magicball-state-${{ github.run_id }}
