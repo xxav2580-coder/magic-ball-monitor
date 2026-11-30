@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Surveillance Air Jordan 11 "Magic Ball" (IZ1800-200) – EU 45.5 / 46 (US W13 / W13.5).
+Surveillance Air Jordan 11 "Magic Ball" (IZ1800-200) – EU 45 / 45.5 / 46 (US W12.5 / W13 / W13.5).
 
 Mails envoyés :
-  - 🚨 PAIRE DISPONIBLE : dès qu'une 45.5 / 46 apparaît au prix retail (rappel toutes les 30 min
+  - 🚨 PAIRE DISPONIBLE : dès qu'une 45 / 45.5 / 46 apparaît au prix retail (rappel toutes les 30 min
     tant qu'elle reste dispo).
   - Récap quotidien : chaque jour à partir de 15h (heure de Paris), avec l'état de chaque site
     et le nombre de vérifications faites depuis la veille (preuve que ça tourne).
@@ -27,9 +27,9 @@ STATE_FILE = Path(os.environ.get("STATE_FILE", "state/state.json"))
 DAILY_HOUR = int(os.environ.get("DAILY_HOUR", "15"))          # heure du récap quotidien (Paris)
 REMIND_MINUTES = int(os.environ.get("REMIND_MINUTES", "30"))  # rappel si la paire reste dispo
 
-# Tailles visées. EU 45.5 / 46 = US femme 13 / 13.5. Un "13" ne peut pas être une pointure EU.
-EU_US_SIZES = {"45.5", "46", "13", "13.5", "W13", "W13.5", "13W", "13.5W"}
-UK_SIZES = {"10.5", "11"}  # UK femme 10.5 / 11 = EU 45.5 / 46 (Nike UK)
+# Tailles visées. EU 45 / 45.5 / 46 = US femme 12.5 / 13 / 13.5 (jamais confondables avec une pointure EU).
+EU_US_SIZES = {"45", "45.5", "46", "12.5", "13", "13.5", "W12.5", "W13", "W13.5", "12.5W", "13W", "13.5W"}
+UK_SIZES = {"10", "10.5", "11"}  # UK femme 10 / 10.5 / 11 = EU 45 / 45.5 / 46 (Nike UK)
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -91,7 +91,7 @@ SITES = [
 
 NOT_AUTOMATED = [
     ("Footshop", "https://www.footshop.fr/fr/baskets-femme/555574-air-jordan-11-retro-magic-ball-lt-british-tan-off-noir-metallic-silver.html",
-     "stock non lisible automatiquement – active « Notify Me » en 45.5 et 46"),
+     "stock non lisible automatiquement – active « Préviens-moi » en 45, 45.5 et 46"),
     ("Kickz", "https://www.kickz.com/en/Jordan-Air-Jordan-11-Retro-Magic-Ball-Sneaker-Women-Brown-C200/p/IZ1800-200",
      "protection anti-bot – à vérifier à la main"),
 ]
@@ -121,7 +121,7 @@ def check_nike(site):
         g = gtins.get(s.get("gtin"))
         if norm(size) in targets and g and g.get("available"):
             hits.append(norm(size))
-    return ("DISPO" if hits else "épuisé en 45.5/46"), hits, price
+    return ("DISPO" if hits else "épuisé en 45/45.5/46"), hits, price
 
 
 def check_shopify(site):
@@ -136,7 +136,7 @@ def check_shopify(site):
         if size in targets and v.get("available"):
             hits.append(size)
             price = v.get("price", 0) / 100
-    return ("DISPO" if hits else "épuisé en 45.5/46"), hits, price
+    return ("DISPO" if hits else "épuisé en 45/45.5/46"), hits, price
 
 
 def _walk_offers(node, out):
@@ -167,7 +167,7 @@ def check_jsonld(site):
         if norm(o.get("size")) in targets and "InStock" in str(o.get("availability", "")):
             hits.append(norm(o.get("size")))
             price = float(o.get("price") or 0) or None
-    return ("DISPO" if hits else "épuisé en 45.5/46"), hits, price
+    return ("DISPO" if hits else "épuisé en 45/45.5/46"), hits, price
 
 
 CHECKERS = {"nike": check_nike, "shopify": check_shopify, "jsonld": check_jsonld}
@@ -224,7 +224,7 @@ def site_lines(results):
 
 def build_alert(results, now):
     avail = [r for r in results if r["retail"]]
-    subject = f"🚨 PAIRE DISPONIBLE – AJ11 Magic Ball en 45.5/46 ({now:%d/%m %H:%M})"
+    subject = f"🚨 PAIRE DISPONIBLE – AJ11 Magic Ball en 45/45.5/46 ({now:%d/%m %H:%M})"
     lines = ["PAIRE DISPONIBLE AU PRIX RETAIL – fonce :\n"]
     for r in avail:
         s = r["site"]
@@ -242,7 +242,7 @@ def build_recap(results, now, state, reason):
     ok = sum(1 for r in results if not r["error"])
     runs = state.get("runs_since_recap", 0)
     errs = state.get("errors_since_recap", {})
-    subject = f"Récap AJ11 Magic Ball – {now:%d/%m} – rien en 45.5/46 – {ok}/{len(results)} sites OK"
+    subject = f"Récap AJ11 Magic Ball – {now:%d/%m} – rien en 45/45.5/46 – {ok}/{len(results)} sites OK"
     if any(r["retail"] for r in results):
         subject = f"Récap AJ11 Magic Ball – {now:%d/%m} – ✅ PAIRE DISPO"
     lines = [f"{reason} – {now:%d/%m/%Y %H:%M} (heure de Paris).",
@@ -255,7 +255,7 @@ def build_recap(results, now, state, reason):
         lines.append("Aucune erreur de lecture depuis le dernier récap.")
     lines.append(f"\nÉtat actuel ({ok}/{len(results)} sites lus correctement) :")
     lines += site_lines(results)
-    lines.append("\nTu recevras une alerte « 🚨 PAIRE DISPONIBLE » dès qu'une 45.5 / 46 apparaît.")
+    lines.append("\nTu recevras une alerte « 🚨 PAIRE DISPONIBLE » dès qu'une 45 / 45.5 / 46 apparaît.")
     return subject, "\n".join(lines)
 
 
