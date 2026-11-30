@@ -1,0 +1,29 @@
+name: Magic Ball monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: magic-ball-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Vérifier les stocks et envoyer le mail
+        env:
+          SMTP_USER: xavier.sourdois@gmail.com
+          MAIL_TO: xavier.sourdois@gmail.com
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          RECAP_RUNS: "5"
+          MAX_PRICE: "235"
+        run: python monitor.py
